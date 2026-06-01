@@ -1,0 +1,800 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>两房水电阶梯费用分摊计算器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #5f6b7a;
+      --line: #dce3ec;
+      --accent: #1268b3;
+      --accent-dark: #0b4f8f;
+      --good: #117a54;
+      --warn-bg: #fff7e6;
+      --warn-line: #f1ce8a;
+      --shadow: 0 16px 38px rgba(23, 32, 51, 0.10);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    main {
+      width: min(1080px, 100%);
+      margin: 0 auto;
+      padding: 28px 18px 40px;
+    }
+
+    header {
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 36px);
+      line-height: 1.18;
+      letter-spacing: 0;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 20px;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0;
+    }
+
+    .subhead {
+      max-width: 820px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin: 18px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab-button {
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-bottom: 0;
+      border-radius: 8px 8px 0 0;
+      padding: 9px 18px;
+      color: var(--muted);
+      background: transparent;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab-button.active {
+      color: var(--accent-dark);
+      background: var(--panel);
+      border-color: var(--line);
+      box-shadow: 0 -8px 24px rgba(23, 32, 51, 0.06);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .layout > *,
+    .field-grid > *,
+    .result-grid > *,
+    .room-cards > * {
+      min-width: 0;
+    }
+
+    .panel {
+      min-width: 0;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .input-panel,
+    .formula-panel,
+    .result-panel {
+      padding: 18px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field-grid.two {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    label {
+      display: grid;
+      gap: 7px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 18px;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(18, 104, 179, 0.14);
+      outline: none;
+    }
+
+    .utility-form {
+      display: none;
+    }
+
+    .utility-form.active {
+      display: block;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      min-height: 42px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary {
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .secondary {
+      color: var(--accent);
+      background: #eef6fd;
+      border-color: #b9d8f2;
+    }
+
+    .formula-panel {
+      margin-top: 18px;
+    }
+
+    .formula-content {
+      display: none;
+    }
+
+    .formula-content.active {
+      display: block;
+    }
+
+    .formula-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .formula-list strong {
+      color: var(--text);
+    }
+
+    .rate-table,
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 800;
+      background: #f8fafc;
+    }
+
+    td:last-child,
+    th:last-child {
+      text-align: right;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 13px;
+      background: #fbfcfe;
+    }
+
+    .metric.hidden {
+      display: none;
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 24px;
+      line-height: 1.2;
+      color: var(--accent-dark);
+    }
+
+    .room-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .room-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .money {
+      margin-top: 8px;
+      color: var(--good);
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+      word-break: break-word;
+    }
+
+    .usage-details,
+    .split {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .usage-details strong {
+      color: var(--text);
+    }
+
+    .note {
+      margin-top: 14px;
+      border: 1px solid var(--warn-line);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--warn-bg);
+      color: #70521c;
+      font-size: 13px;
+    }
+
+    .error {
+      display: none;
+      margin-top: 12px;
+      border: 1px solid #f0a6a6;
+      border-radius: 8px;
+      padding: 10px 12px;
+      background: #fff1f1;
+      color: #9a2525;
+      font-size: 14px;
+    }
+
+    .error.show {
+      display: block;
+    }
+
+    @media (max-width: 780px) {
+      main {
+        padding: 20px 12px 28px;
+      }
+
+      .layout,
+      .field-grid,
+      .field-grid.two,
+      .result-grid,
+      .room-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .tabs {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: var(--bg);
+        padding-top: 4px;
+      }
+
+      .tab-button,
+      .actions button {
+        flex: 1 1 0;
+      }
+
+      .input-panel,
+      .formula-panel,
+      .result-panel {
+        padding: 14px;
+      }
+
+      .result-table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>两房水电阶梯费用分摊计算器</h1>
+      <p class="subhead">
+        电费支持户号总用电和公共用电平均分摊；水费没有公共用水。两项都先按户号总量进入阶梯，再按两房份额分摊每档用量，保证两房合计等于户号账单。
+      </p>
+    </header>
+
+    <nav class="tabs" aria-label="费用类型">
+      <button class="tab-button active" id="electricTab" type="button" data-utility="electric">电费</button>
+      <button class="tab-button" id="waterTab" type="button" data-utility="water">水费</button>
+    </nav>
+
+    <section class="layout" aria-label="费用计算">
+      <div>
+        <section class="panel input-panel">
+          <h2 id="inputTitle">输入用电量</h2>
+
+          <form class="utility-form active" id="electricForm">
+            <div class="field-grid">
+              <label for="electricTotal">
+                户号总用电（度）
+                <input id="electricTotal" type="number" inputmode="decimal" min="0" step="0.01" value="510">
+              </label>
+              <label for="electricRoomA">
+                一号房用电量（度）
+                <input id="electricRoomA" type="number" inputmode="decimal" min="0" step="0.01" value="400">
+              </label>
+              <label for="electricRoomB">
+                二号房用电量（度）
+                <input id="electricRoomB" type="number" inputmode="decimal" min="0" step="0.01" value="110">
+              </label>
+            </div>
+          </form>
+
+          <form class="utility-form" id="waterForm">
+            <div class="field-grid two">
+              <label for="waterRoomA">
+                一号房用水量（吨）
+                <input id="waterRoomA" type="number" inputmode="decimal" min="0" step="0.01" value="20">
+              </label>
+              <label for="waterRoomB">
+                二号房用水量（吨）
+                <input id="waterRoomB" type="number" inputmode="decimal" min="0" step="0.01" value="5">
+              </label>
+            </div>
+          </form>
+
+          <div class="actions">
+            <button class="primary" type="button" id="calculateBtn">计算电费</button>
+            <button class="secondary" type="button" id="resetBtn">清空</button>
+          </div>
+          <div class="error" id="errorBox" role="alert"></div>
+        </section>
+
+        <section class="panel formula-panel">
+          <h2>分摊公式</h2>
+          <div class="formula-content active" id="electricFormula">
+            <ul class="formula-list">
+              <li><strong>公共用电：</strong>公共用电 = 户号总用电 - 一号房用电 - 二号房用电；公共用电由两房平均分摊。</li>
+              <li><strong>计费用电：</strong>每房计费用电 = 房间实际用电 + 公共用电 ÷ 2。比如总用电 200 度、一号房 100 度、二号房 95 度，则公共用电 5 度，一号房按 102.5 度计费，二号房按 97.5 度计费。</li>
+              <li><strong>电费阶梯：</strong>第一档 0-230 度，0.4983 元/度；第二档 231-420 度，0.5483 元/度；第三档 421 度以上，0.7983 元/度。</li>
+              <li><strong>分摊阶梯：</strong>第一档先按每房 115 度分配，第二档先按每房 95 度分配；某房没用完的低价份额让给另一个房间。</li>
+            </ul>
+          </div>
+          <div class="formula-content" id="waterFormula">
+            <ul class="formula-list">
+              <li><strong>没有公共用水：</strong>水费只输入一号房和二号房实际用水，两房用水相加就是户号总用水。</li>
+              <li><strong>水费阶梯：</strong>第一阶梯 0-18 吨，2.40 元/吨；第二阶梯 19-29 吨，3.60 元/吨；第三阶梯 30 吨以上，7.20 元/吨。</li>
+              <li><strong>分摊阶梯：</strong>第一阶梯先按每房 9 吨分配，第二阶梯先按每房 5.5 吨分配；某房没用完的低价份额让给另一个房间。</li>
+              <li><strong>总额一致：</strong>两房各自分到的阶梯水费相加，等于户号总用水按阶梯计算出来的水费。</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <section class="panel result-panel">
+        <h2 id="resultTitle">电费计算结果</h2>
+        <div class="result-grid">
+          <div class="metric">
+            <span id="totalUsageLabel">户号总用电</span>
+            <strong id="totalUsageValue">510 度</strong>
+          </div>
+          <div class="metric">
+            <span id="totalCostLabel">户号总电费</span>
+            <strong id="totalCost">290.63 元</strong>
+          </div>
+          <div class="metric" id="publicMetric">
+            <span id="publicUsageLabel">公共用电</span>
+            <strong id="publicUsage">0 度</strong>
+          </div>
+        </div>
+
+        <div class="room-cards">
+          <article class="room-card">
+            <h3>一号房</h3>
+            <div class="money" id="roomACost">235.82 元</div>
+            <div class="usage-details" id="roomAUsageDetails">实际 400 度，公共分摊 0 度，计费 <strong>400 度</strong></div>
+            <div class="split" id="roomASplit">第一档 120 度，第二档 190 度，第三档 90 度</div>
+          </article>
+          <article class="room-card">
+            <h3>二号房</h3>
+            <div class="money" id="roomBCost">54.81 元</div>
+            <div class="usage-details" id="roomBUsageDetails">实际 110 度，公共分摊 0 度，计费 <strong>110 度</strong></div>
+            <div class="split" id="roomBSplit">第一档 110 度，第二档 0 度，第三档 0 度</div>
+          </article>
+        </div>
+
+        <table class="result-table" aria-label="阶梯拆分明细">
+          <thead>
+            <tr id="resultHeader"></tr>
+          </thead>
+          <tbody id="resultRows"></tbody>
+        </table>
+
+        <div class="note" id="noteText">
+          金额四舍五入到分。若两房分别四舍五入后与户号总电费有 0.01 元尾差，系统会自动把尾差放到计费用量更多的一方；两房计费用量相同则放到一号房。
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const CONFIGS = {
+      electric: {
+        name: "电费",
+        inputTitle: "输入用电量",
+        totalUsageLabel: "户号总用电",
+        totalCostLabel: "户号总电费",
+        actualLabel: "实际用电",
+        sharedLabel: "公共分摊",
+        billableLabel: "计费用电",
+        unit: "度",
+        calculateButton: "计算电费",
+        publicMetricLabel: "公共用电",
+        hasPublicUsage: true,
+        formIds: {
+          total: "electricTotal",
+          roomA: "electricRoomA",
+          roomB: "electricRoomB"
+        },
+        tiers: [
+          { name: "第一档", capacity: 230, perRoomShare: 115, rate: 0.4983 },
+          { name: "第二档", capacity: 190, perRoomShare: 95, rate: 0.5483 },
+          { name: "第三档", capacity: Infinity, perRoomShare: Infinity, rate: 0.7983 }
+        ]
+      },
+      water: {
+        name: "水费",
+        inputTitle: "输入用水量",
+        totalUsageLabel: "户号总用水",
+        totalCostLabel: "户号总水费",
+        actualLabel: "实际用水",
+        sharedLabel: "",
+        billableLabel: "计费用水",
+        unit: "吨",
+        calculateButton: "计算水费",
+        publicMetricLabel: "",
+        hasPublicUsage: false,
+        formIds: {
+          roomA: "waterRoomA",
+          roomB: "waterRoomB"
+        },
+        tiers: [
+          { name: "第一阶梯", capacity: 18, perRoomShare: 9, rate: 2.4 },
+          { name: "第二阶梯", capacity: 11, perRoomShare: 5.5, rate: 3.6 },
+          { name: "第三阶梯", capacity: Infinity, perRoomShare: Infinity, rate: 7.2 }
+        ]
+      }
+    };
+
+    let activeUtility = "electric";
+    const $ = (id) => document.getElementById(id);
+
+    function parseUsage(value) {
+      const number = Number(value);
+      return Number.isFinite(number) && number >= 0 ? number : null;
+    }
+
+    function roundCents(amount) {
+      return Math.round((amount + Number.EPSILON) * 100);
+    }
+
+    function formatUsage(value) {
+      const rounded = Math.round((value + Number.EPSILON) * 100) / 100;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2);
+    }
+
+    function formatMoneyFromCents(cents) {
+      return (cents / 100).toFixed(2) + " 元";
+    }
+
+    function allocateTier(remaining, tier) {
+      const allocation = [0, 0];
+      const totalRemaining = remaining[0] + remaining[1];
+      const tierLimit = Math.min(tier.capacity, totalRemaining);
+
+      if (tierLimit <= 0) {
+        return allocation;
+      }
+
+      if (!Number.isFinite(tier.capacity)) {
+        allocation[0] = remaining[0];
+        allocation[1] = remaining[1];
+        return allocation;
+      }
+
+      allocation[0] = Math.min(remaining[0], tier.perRoomShare);
+      allocation[1] = Math.min(remaining[1], tier.perRoomShare);
+
+      let unused = tierLimit - allocation[0] - allocation[1];
+      if (unused > 0) {
+        const firstRoom = remaining[0] >= remaining[1] ? 0 : 1;
+        const secondRoom = firstRoom === 0 ? 1 : 0;
+
+        for (const index of [firstRoom, secondRoom]) {
+          const extra = Math.min(unused, remaining[index] - allocation[index]);
+          if (extra > 0) {
+            allocation[index] += extra;
+            unused -= extra;
+          }
+        }
+      }
+
+      return allocation;
+    }
+
+    function calculateUtility(config, totalUsage, roomAUsage, roomBUsage) {
+      const publicUsage = config.hasPublicUsage ? totalUsage - roomAUsage - roomBUsage : 0;
+      const sharedPublicUsage = config.hasPublicUsage ? publicUsage / 2 : 0;
+      const actualUsage = [roomAUsage, roomBUsage];
+      const billableUsage = [
+        roomAUsage + sharedPublicUsage,
+        roomBUsage + sharedPublicUsage
+      ];
+      const remaining = [...billableUsage];
+      const roomTiers = [
+        config.tiers.map(() => 0),
+        config.tiers.map(() => 0)
+      ];
+
+      config.tiers.forEach((tier, tierIndex) => {
+        const allocation = allocateTier(remaining, tier);
+        for (let roomIndex = 0; roomIndex < 2; roomIndex += 1) {
+          roomTiers[roomIndex][tierIndex] = allocation[roomIndex];
+          remaining[roomIndex] -= allocation[roomIndex];
+        }
+      });
+
+      const exactCosts = roomTiers.map((tiers) =>
+        tiers.reduce((sum, usage, tierIndex) => sum + usage * config.tiers[tierIndex].rate, 0)
+      );
+      const totalExactCost = exactCosts[0] + exactCosts[1];
+      const roomCents = exactCosts.map(roundCents);
+      const totalCents = roundCents(totalExactCost);
+      const centDiff = totalCents - roomCents[0] - roomCents[1];
+
+      if (centDiff !== 0) {
+        const diffTarget = billableUsage[0] >= billableUsage[1] ? 0 : 1;
+        roomCents[diffTarget] += centDiff;
+      }
+
+      return {
+        totalUsage,
+        publicUsage,
+        sharedPublicUsage,
+        actualUsage,
+        billableUsage,
+        totalCents,
+        roomTiers,
+        roomCents
+      };
+    }
+
+    function splitText(config, tiers) {
+      return tiers.map((usage, index) => `${config.tiers[index].name} ${formatUsage(usage)} ${config.unit}`).join("，");
+    }
+
+    function usageDetailsText(config, result, index) {
+      if (config.hasPublicUsage) {
+        return `实际 ${formatUsage(result.actualUsage[index])} ${config.unit}，公共分摊 ${formatUsage(result.sharedPublicUsage)} ${config.unit}，计费 <strong>${formatUsage(result.billableUsage[index])} ${config.unit}</strong>`;
+      }
+
+      return `实际 ${formatUsage(result.actualUsage[index])} ${config.unit}，计费 <strong>${formatUsage(result.billableUsage[index])} ${config.unit}</strong>`;
+    }
+
+    function renderHeader(config) {
+      const publicColumn = config.hasPublicUsage ? `<th>${config.sharedLabel}</th>` : "";
+      $("resultHeader").innerHTML = `
+        <th>房间</th>
+        <th>${config.actualLabel}</th>
+        ${publicColumn}
+        <th>${config.billableLabel}</th>
+        ${config.tiers.map((tier) => `<th>${tier.name}</th>`).join("")}
+        <th>费用</th>
+      `;
+    }
+
+    function renderResult(config, result) {
+      $("resultTitle").textContent = `${config.name}计算结果`;
+      $("totalUsageLabel").textContent = config.totalUsageLabel;
+      $("totalCostLabel").textContent = config.totalCostLabel;
+      $("totalUsageValue").textContent = `${formatUsage(result.totalUsage)} ${config.unit}`;
+      $("totalCost").textContent = formatMoneyFromCents(result.totalCents);
+      $("roomACost").textContent = formatMoneyFromCents(result.roomCents[0]);
+      $("roomBCost").textContent = formatMoneyFromCents(result.roomCents[1]);
+      $("roomAUsageDetails").innerHTML = usageDetailsText(config, result, 0);
+      $("roomBUsageDetails").innerHTML = usageDetailsText(config, result, 1);
+      $("roomASplit").textContent = splitText(config, result.roomTiers[0]);
+      $("roomBSplit").textContent = splitText(config, result.roomTiers[1]);
+
+      $("publicMetric").classList.toggle("hidden", !config.hasPublicUsage);
+      if (config.hasPublicUsage) {
+        $("publicUsageLabel").textContent = config.publicMetricLabel;
+        $("publicUsage").textContent = `${formatUsage(result.publicUsage)} ${config.unit}`;
+      }
+
+      renderHeader(config);
+      $("resultRows").innerHTML = result.roomTiers.map((tiers, index) => {
+        const publicCell = config.hasPublicUsage ? `<td>${formatUsage(result.sharedPublicUsage)} ${config.unit}</td>` : "";
+        return `
+          <tr>
+            <td>${index === 0 ? "一号房" : "二号房"}</td>
+            <td>${formatUsage(result.actualUsage[index])} ${config.unit}</td>
+            ${publicCell}
+            <td>${formatUsage(result.billableUsage[index])} ${config.unit}</td>
+            ${tiers.map((usage) => `<td>${formatUsage(usage)} ${config.unit}</td>`).join("")}
+            <td>${formatMoneyFromCents(result.roomCents[index])}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function getInputs(config) {
+      const roomAUsage = parseUsage($(config.formIds.roomA).value);
+      const roomBUsage = parseUsage($(config.formIds.roomB).value);
+      const totalUsage = config.hasPublicUsage
+        ? parseUsage($(config.formIds.total).value)
+        : roomAUsage !== null && roomBUsage !== null
+          ? roomAUsage + roomBUsage
+          : null;
+
+      return { totalUsage, roomAUsage, roomBUsage };
+    }
+
+    function calculateFromInputs() {
+      const config = CONFIGS[activeUtility];
+      const errorBox = $("errorBox");
+      const { totalUsage, roomAUsage, roomBUsage } = getInputs(config);
+
+      if (totalUsage === null || roomAUsage === null || roomBUsage === null) {
+        errorBox.textContent = `请输入大于或等于 0 的有效${config.unit}数。`;
+        errorBox.classList.add("show");
+        return;
+      }
+
+      if (config.hasPublicUsage && totalUsage + 0.000001 < roomAUsage + roomBUsage) {
+        errorBox.textContent = "户号总用电不能小于一号房和二号房用电之和。";
+        errorBox.classList.add("show");
+        return;
+      }
+
+      errorBox.classList.remove("show");
+      renderResult(config, calculateUtility(config, totalUsage, roomAUsage, roomBUsage));
+    }
+
+    function switchUtility(utility) {
+      activeUtility = utility;
+      const config = CONFIGS[utility];
+
+      document.querySelectorAll(".tab-button").forEach((button) => {
+        button.classList.toggle("active", button.dataset.utility === utility);
+        button.setAttribute("aria-selected", button.dataset.utility === utility ? "true" : "false");
+      });
+      $("electricForm").classList.toggle("active", utility === "electric");
+      $("waterForm").classList.toggle("active", utility === "water");
+      $("electricFormula").classList.toggle("active", utility === "electric");
+      $("waterFormula").classList.toggle("active", utility === "water");
+      $("inputTitle").textContent = config.inputTitle;
+      $("calculateBtn").textContent = config.calculateButton;
+      calculateFromInputs();
+    }
+
+    function clearActiveInputs() {
+      const config = CONFIGS[activeUtility];
+      Object.values(config.formIds).forEach((id) => {
+        $(id).value = "";
+      });
+      $("errorBox").classList.remove("show");
+    }
+
+    document.querySelectorAll(".tab-button").forEach((button) => {
+      button.addEventListener("click", () => switchUtility(button.dataset.utility));
+    });
+
+    document.querySelectorAll("input").forEach((input) => {
+      input.addEventListener("input", calculateFromInputs);
+    });
+
+    $("calculateBtn").addEventListener("click", calculateFromInputs);
+    $("resetBtn").addEventListener("click", clearActiveInputs);
+
+    switchUtility("electric");
+  </script>
+</body>
+</html>
